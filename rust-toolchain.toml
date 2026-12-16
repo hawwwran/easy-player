@@ -1,0 +1,7 @@
+# 1.100.1 was published 2026-11-27. The Flatpak build does not read this file: it takes the
+# Rust of its SDK's rust-stable extension (1.98 for runtime 26.08), so the release code must
+# not need anything newer than that.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
