@@ -19,6 +19,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const APP_ID: &str = "com.hawwwran.EasyPlayer";
 pub const APP_NAME: &str = "Easy Player";
+/// The version the menu shows, with "dev" after it in a build that holds Tasket's picker
+/// (`cargo dev`, or the dev release on hwnhub-dev), which tells the two installs apart.
+pub const VERSION: &str = if cfg!(feature = "tasket") {
+    concat!(env!("CARGO_PKG_VERSION"), " dev")
+} else {
+    env!("CARGO_PKG_VERSION")
+};
 
 pub fn in_flatpak() -> bool {
     std::env::var_os("FLATPAK_ID").is_some()

@@ -959,6 +959,12 @@ impl EasyPlayer {
                 ui.separator();
             }
             ui.label(RichText::new("Space  play / pause\n\u{2190} \u{2192}  skip 5 seconds\nEnter  play selected\nDelete  remove selected").size(12.0).color(widgets::TEXT_DIM));
+            ui.separator();
+            ui.label(
+                RichText::new(format!("{} {}", crate::APP_NAME, crate::VERSION))
+                    .size(12.0)
+                    .color(widgets::TEXT_DIM),
+            );
         });
     }
 
