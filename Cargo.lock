@@ -3050,9 +3050,9 @@ dependencies = [
 
 [[package]]
 name = "tasket-probe"
-version = "0.1.1"
+version = "0.1.2"
 source = "sparse+https://hawwwran.github.io/hwnhub/cargo/index/"
-checksum = "92bcb4c7c34cc19a3ab77a04dc1fddfb640fd80db41fd1bf75234f94296493c0"
+checksum = "1ed5d4860b0a8425d0fa5613f220956a811cccb3139c12c6b3395dcf326ab71e"
 dependencies = [
  "egui",
  "png",

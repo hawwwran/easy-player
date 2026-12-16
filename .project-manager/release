@@ -3,8 +3,9 @@
 #
 # release: bumps the version (Cargo.toml, Cargo.lock, a <release> entry in the metainfo),
 #          commits and tags it, builds the Flatpak and signs it into a clone of the hwnhub
-#          channel; then pushes main and the tag, pushes the channel and makes a GitHub
-#          release that says how to install from it.
+#          channel, and the dev build into hwnhub-dev beside it; then pushes main and the
+#          tag, pushes the channel and makes a GitHub release that says how to install
+#          from it.
 # hwnhub:  builds an existing tag and publishes it to the channel again. For a release whose
 #          channel push failed after the tag was out.
 #
@@ -17,6 +18,8 @@ REPO="hawwwran/easy-player"
 APP_ID="com.hawwwran.EasyPlayer"
 APP_NAME="Easy Player"
 MANIFEST="$APP_ID.yaml"
+# Made from $MANIFEST at each release (make_dev_manifest), in the source folder.
+DEV_MANIFEST="$APP_ID.dev.json"
 METAINFO="data/$APP_ID.metainfo.xml"
 
 HWNHUB_REPO="hawwwran/hwnhub"
@@ -67,6 +70,14 @@ check() {
     done
     [ "$ready" = 0 ] || return 1
     echo "::ok git, gh, gpg, ostree, flatpak, python3 and curl are installed"
+
+    if python3 -c 'import yaml' 2>/dev/null; then
+        echo "::ok Python's yaml module is installed (for the dev build's manifest)"
+    else
+        echo "::fail Python's yaml module is not installed; the dev build's manifest is made with it"
+        echo "::hint sudo apt install python3-yaml"
+        ready=1
+    fi
 
     if flatpak --user info org.flatpak.Builder >/dev/null 2>&1; then
         echo "::ok org.flatpak.Builder is installed"
@@ -185,8 +196,45 @@ stop_builder_sandbox() {
     done
 }
 
+# The dev release's manifest, made from the standard one: the build holds Tasket's widget
+# picker (the feature dev-release), and the sandbox lets the picker reach the installed
+# Tasket: its servers' folder in the runtime dir, its token, and the network for
+# 127.0.0.1. An app that reads the home folder anyway reaches a dev Tasket's token too.
+make_dev_manifest() {
+    python3 - "$PM_SOURCE_DIR/$MANIFEST" "$PM_SOURCE_DIR/$DEV_MANIFEST" <<'PY'
+import json
+import sys
+
+import yaml
+
+source, target = sys.argv[1:3]
+with open(source) as file:
+    manifest = yaml.safe_load(file)
+
+args = manifest["finish-args"]
+for arg in ("--share=network", "--filesystem=xdg-run/tasket:ro",
+            "--filesystem=~/.local/share/tasket/token:ro"):
+    if arg not in args:
+        args.append(arg)
+
+commands = [command for module in manifest["modules"] if isinstance(module, dict)
+            for command in module.get("build-commands", [])]
+builds = [command for command in commands if command.startswith("cargo build --release")]
+if len(builds) != 1:
+    sys.exit(f"{source}: {len(builds)} 'cargo build --release' commands, one expected")
+for module in manifest["modules"]:
+    if isinstance(module, dict) and builds[0] in module.get("build-commands", []):
+        module["build-commands"] = [command + " --features dev-release" if command == builds[0]
+                                    else command for command in module["build-commands"]]
+
+with open(target, "w") as file:
+    json.dump(manifest, file, indent=2)
+PY
+}
+
 # Builds the Flatpak from the clone and commits it, signed, to gh-pages of a fresh hwnhub
-# clone in the work folder. Nothing leaves the machine here.
+# clone in the work folder, then the dev build into hwnhub-dev on the same branch. A tag
+# from before the feature dev-release has no dev build. Nothing leaves the machine here.
 build_into_channel() {
     hub="$PM_WORK_DIR/hwnhub"
     echo "::step Fetching the hwnhub channel"
@@ -204,17 +252,32 @@ build_into_channel() {
         --source-dir "$PM_SOURCE_DIR" --manifest "$MANIFEST" \
         --app-id "$APP_ID" --app-name "$APP_NAME" \
         --version "$PM_VERSION" --gpg-key "$HWNHUB_KEY") || built=$?
+    local dev=0
+    if [ "$built" = 0 ] && grep -q '^dev-release = ' "$PM_SOURCE_DIR/Cargo.toml"; then
+        dev=1
+        echo "::step Building and signing the dev build for hwnhub-dev"
+        make_dev_manifest || built=$?
+        [ "$built" != 0 ] || (cd "$PM_WORK_DIR" && "$hub/publish.sh" --dev \
+            --source-dir "$PM_SOURCE_DIR" --manifest "$DEV_MANIFEST" \
+            --app-id "$APP_ID" --app-name "$APP_NAME" \
+            --version "$PM_VERSION" --gpg-key "$HWNHUB_KEY") || built=$?
+    fi
     stop_builder_sandbox
     # Disarmed now: at the script's end a parallel release may have a builder of its own.
     trap - EXIT TERM
     if [ "$built" != 0 ]; then
-        echo "::fail Building the Flatpak failed; nothing was pushed"
+        echo "::fail Building a Flatpak failed (the lines above say which); nothing was pushed"
         exit 1
     fi
-    if [ "$(git -C "$hub" log -1 --format=%s gh-pages 2>/dev/null)" != "Publish $APP_ID $PM_VERSION" ]; then
-        echo "::fail publish.sh made no commit for $APP_ID $PM_VERSION on gh-pages; nothing was pushed"
+    # publish.sh ends without a commit when the channel holds the build already.
+    local expected="Publish $APP_ID $PM_VERSION" made
+    [ "$dev" = 0 ] || expected="$expected"$'\n'"Publish $APP_ID $PM_VERSION into hwnhub-dev"
+    made=$(git -C "$hub" log -n "$((1 + dev))" --reverse --format=%s gh-pages 2>/dev/null) || made=""
+    if [ "$made" != "$expected" ]; then
+        echo "::fail publish.sh did not commit $APP_ID $PM_VERSION to gh-pages; nothing was pushed"
         exit 1
     fi
+    [ "$dev" = 1 ] || echo "::warn $PM_TAG has no feature dev-release: hwnhub-dev gets no build of it"
 }
 
 push_channel() {

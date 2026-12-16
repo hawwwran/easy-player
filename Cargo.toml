@@ -11,15 +11,18 @@ rodio = { version = "0.21", default-features = false, features = ["playback", "s
 souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
 symphonia = { version = "0.5", default-features = false }
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland"] }
-# Tasket's widget picker for the dev build (feature `tasket`), from hwnhub's registry; a
-# release build never compiles it. It is the owner's own code
+# Tasket's widget picker for the dev build (feature `tasket`), from hwnhub's registry; the
+# standard release never compiles it. It is the owner's own code
 # (https://github.com/hawwwran/tasket), so a release of it is taken at once.
-tasket-probe = { version = "=0.1.1", registry = "hwnhub", features = ["egui"], optional = true }
+tasket-probe = { version = "=0.1.2", registry = "hwnhub", features = ["egui"], optional = true }
 
 [features]
-# Tasket's widget picker, for the dev build only (`cargo dev`): a release build with it
+# Tasket's widget picker, for the dev build (`cargo dev`): a release build with it alone
 # fails to compile.
 tasket = ["dep:tasket-probe"]
+# The dev release on hwnhub-dev, which .project-manager/release builds beside the standard
+# one: an optimized build that holds the picker on purpose.
+dev-release = ["tasket", "tasket-probe/dev-release"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
