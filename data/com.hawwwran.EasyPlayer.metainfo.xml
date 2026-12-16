@@ -60,6 +60,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.1" date="2026-12-16">
+      <description>
+        <ul>
+          <li>The menu now shows the player's version at the bottom (for example "Easy Player 0.1.1").</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-10">
       <description>
         <ul>
