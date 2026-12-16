@@ -56,5 +56,4 @@ modules:
           - target
           - temp
           - test-audio
-          - .cargo
           - build-support

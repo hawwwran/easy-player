@@ -1,0 +1,8 @@
+# Tasket's widget picker (the feature `tasket`) comes from the hwnhub channel's Cargo
+# registry: https://github.com/hawwwran/tasket
+[registries.hwnhub]
+index = "sparse+https://hawwwran.github.io/hwnhub/cargo/index/"
+
+[alias]
+# The player with the picker, which only a dev build can hold.
+dev = "run --features tasket"

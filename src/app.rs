@@ -103,6 +103,8 @@ pub struct EasyPlayer {
     scroll_to_current: bool,
     install_state: Option<crate::desktop::InstallState>,
     screenshot: Option<Screenshot>,
+    #[cfg(feature = "tasket")]
+    probe: tasket_probe::egui::Probe,
 }
 
 impl EasyPlayer {
@@ -162,6 +164,8 @@ impl EasyPlayer {
                 frames: 0,
                 requested: false,
             }),
+            #[cfg(feature = "tasket")]
+            probe: tasket_probe::egui::Probe::new(),
         };
         if let Some(err) = app.player.output_error.clone() {
             app.notify(Notice::Error(err));
@@ -1267,6 +1271,12 @@ impl EasyPlayer {
 }
 
 impl eframe::App for EasyPlayer {
+    /// Tasket's picker takes its key, and while it picks, the player's clicks and keys.
+    #[cfg(feature = "tasket")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        self.probe.input(raw_input);
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_messages(ctx);
         self.handle_input(ctx);
@@ -1325,6 +1335,8 @@ impl eframe::App for EasyPlayer {
             ctx.request_repaint_after(Duration::from_millis(500));
         }
         self.take_screenshot(ctx);
+        #[cfg(feature = "tasket")]
+        self.probe.show(ctx);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
