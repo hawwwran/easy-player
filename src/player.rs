@@ -102,10 +102,10 @@ impl Player {
     }
 
     pub fn seek(&self, to: Duration) {
-        if let Some(sink) = &self.sink {
-            if let Err(err) = sink.try_seek(to) {
-                eprintln!("easy-player: seek failed: {err}");
-            }
+        if let Some(sink) = &self.sink
+            && let Err(err) = sink.try_seek(to)
+        {
+            eprintln!("easy-player: seek failed: {err}");
         }
     }
 

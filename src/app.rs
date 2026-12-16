@@ -206,10 +206,10 @@ impl EasyPlayer {
         if added > 1 {
             self.notify(Notice::Info(format!("Added {added} songs.")));
         }
-        if let Some(first) = first {
-            if play || !self.player.is_loaded() {
-                self.play_index(first);
-            }
+        if let Some(first) = first
+            && (play || !self.player.is_loaded())
+        {
+            self.play_index(first);
         }
     }
 
@@ -611,15 +611,11 @@ impl EasyPlayer {
         if right {
             self.seek_to(self.player.position() + step);
         }
-        if delete {
-            if let Some(selected) = self.selected {
-                self.remove(selected);
-            }
+        if delete && let Some(selected) = self.selected {
+            self.remove(selected);
         }
-        if enter {
-            if let Some(selected) = self.selected {
-                self.play_index(selected);
-            }
+        if enter && let Some(selected) = self.selected {
+            self.play_index(selected);
         }
         if open {
             self.pick_files(ctx);
@@ -697,10 +693,10 @@ impl EasyPlayer {
             if let Some(picked) = picked {
                 self.seek_preview = Some(picked);
             }
-            if response.drag_stopped() || response.clicked() {
-                if let (Some(f), Some(d)) = (self.seek_preview.take(), duration) {
-                    self.seek_to(d.mul_f32(f));
-                }
+            if (response.drag_stopped() || response.clicked())
+                && let (Some(f), Some(d)) = (self.seek_preview.take(), duration)
+            {
+                self.seek_to(d.mul_f32(f));
             }
             let total = duration
                 .map(widgets::format_time)
@@ -841,12 +837,12 @@ impl EasyPlayer {
             (true, true) => (widgets::ACCENT, Stroke::NONE, widgets::ON_ACCENT),
             (true, false) => (
                 widgets::CARD,
-                Stroke::new(1.5, widgets::ACCENT),
+                Stroke::new(1.5_f32, widgets::ACCENT),
                 widgets::ACCENT,
             ),
             (false, _) => (
                 widgets::PANEL,
-                Stroke::new(1.0, widgets::CARD),
+                Stroke::new(1.0_f32, widgets::CARD),
                 widgets::TEXT_DIM,
             ),
         };
@@ -879,10 +875,11 @@ impl EasyPlayer {
             text,
         );
         let response = response.on_hover_text(hint);
-        if enabled && response.clicked() {
-            if let Some(anchor) = self.anchor() {
-                self.add_folder(anchor);
-            }
+        if enabled
+            && response.clicked()
+            && let Some(anchor) = self.anchor()
+        {
+            self.add_folder(anchor);
         }
         if enabled {
             response.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -1062,11 +1059,11 @@ impl EasyPlayer {
                         let k = 4.5;
                         painter.line_segment(
                             [pos2(c.x - k, c.y - k), pos2(c.x + k, c.y + k)],
-                            Stroke::new(1.6, color),
+                            Stroke::new(1.6_f32, color),
                         );
                         painter.line_segment(
                             [pos2(c.x - k, c.y + k), pos2(c.x + k, c.y - k)],
-                            Stroke::new(1.6, color),
+                            Stroke::new(1.6_f32, color),
                         );
                         if close_response
                             .on_hover_text("Remove from playlist")
@@ -1226,7 +1223,7 @@ impl EasyPlayer {
             .show(ctx, |ui| {
                 egui::Frame::new()
                     .fill(widgets::CARD)
-                    .stroke(Stroke::new(1.0, widgets::TRACK))
+                    .stroke(Stroke::new(1.0_f32, widgets::TRACK))
                     .corner_radius(CornerRadius::same(10))
                     .inner_margin(Margin::symmetric(14, 8))
                     .show(ui, |ui| {
@@ -1345,20 +1342,20 @@ fn apply_style(ctx: &egui::Context) {
         *v = egui::Visuals::dark();
         v.panel_fill = widgets::BG;
         v.window_fill = widgets::CARD;
-        v.window_stroke = Stroke::new(1.0, widgets::TRACK);
+        v.window_stroke = Stroke::new(1.0_f32, widgets::TRACK);
         v.window_corner_radius = CornerRadius::same(10);
         v.menu_corner_radius = CornerRadius::same(10);
         v.extreme_bg_color = widgets::BG;
         v.selection.bg_fill = widgets::ACCENT_DEEP;
-        v.selection.stroke = Stroke::new(1.0, widgets::ON_ACCENT);
+        v.selection.stroke = Stroke::new(1.0_f32, widgets::ON_ACCENT);
         v.widgets.inactive.weak_bg_fill = widgets::CARD;
         v.widgets.inactive.bg_fill = widgets::CARD;
         v.widgets.hovered.weak_bg_fill = widgets::ROW_SELECTED;
         v.widgets.hovered.bg_fill = widgets::ROW_SELECTED;
         v.widgets.active.weak_bg_fill = widgets::TRACK;
-        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, widgets::TEXT);
-        v.widgets.inactive.fg_stroke = Stroke::new(1.0, widgets::TEXT);
-        v.widgets.hovered.fg_stroke = Stroke::new(1.0, widgets::TEXT);
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, widgets::TEXT);
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, widgets::TEXT);
+        v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, widgets::TEXT);
         for w in [
             &mut v.widgets.inactive,
             &mut v.widgets.hovered,
@@ -1396,7 +1393,7 @@ fn chip(text: &str, on: bool) -> egui::Button<'static> {
             Color32::TRANSPARENT
         })
         .stroke(Stroke::new(
-            1.0,
+            1.0_f32,
             if on { widgets::ACCENT } else { widgets::TRACK },
         ))
         .corner_radius(12)
@@ -1419,7 +1416,7 @@ fn hash_path(path: &Path) -> u64 {
 }
 
 fn dashed_rounded_rect(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
-    let stroke = Stroke::new(1.5, color);
+    let stroke = Stroke::new(1.5_f32, color);
     let r = 16.0;
     let (l, t, rt, b) = (rect.left(), rect.top(), rect.right(), rect.bottom());
     let mut path = Vec::new();
@@ -1439,7 +1436,7 @@ fn dashed_rounded_rect(painter: &egui::Painter, rect: egui::Rect, color: Color32
 }
 
 fn paint_arrow_down(painter: &egui::Painter, c: egui::Pos2, color: Color32) {
-    let stroke = Stroke::new(3.0, color);
+    let stroke = Stroke::new(3.0_f32, color);
     painter.line_segment([pos2(c.x, c.y - 13.0), pos2(c.x, c.y + 9.0)], stroke);
     painter.line_segment([pos2(c.x - 9.0, c.y), pos2(c.x, c.y + 10.0)], stroke);
     painter.line_segment([pos2(c.x + 9.0, c.y), pos2(c.x, c.y + 10.0)], stroke);
@@ -1450,7 +1447,7 @@ fn paint_arrow_down(painter: &egui::Painter, c: egui::Pos2, color: Color32) {
 }
 
 fn paint_folder(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
-    let stroke = Stroke::new(1.6, color);
+    let stroke = Stroke::new(1.6_f32, color);
     let (l, t, r, b) = (rect.left(), rect.top(), rect.right(), rect.bottom());
     let tab = vec![
         pos2(l, b),
@@ -1499,7 +1496,7 @@ fn paint_speaker(ui: &egui::Ui, volume: f32) {
             .collect();
         painter.add(egui::Shape::line(
             points,
-            Stroke::new(1.4, widgets::TEXT_DIM),
+            Stroke::new(1.4_f32, widgets::TEXT_DIM),
         ));
     }
 }

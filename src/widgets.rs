@@ -136,10 +136,11 @@ pub fn slider_bar(
     let line = Rect::from_center_size(rect.center(), vec2(rect.width() - 8.0, 4.0));
 
     let mut picked = None;
-    if enabled && (response.dragged() || response.clicked()) {
-        if let Some(pointer) = response.interact_pointer_pos() {
-            picked = Some(((pointer.x - line.left()) / line.width()).clamp(0.0, 1.0));
-        }
+    if enabled
+        && (response.dragged() || response.clicked())
+        && let Some(pointer) = response.interact_pointer_pos()
+    {
+        picked = Some(((pointer.x - line.left()) / line.width()).clamp(0.0, 1.0));
     }
 
     if ui.is_rect_visible(rect) {
