@@ -37,7 +37,11 @@ pub fn hand_over(_files: &[PathBuf]) -> bool {
 
 #[cfg(not(unix))]
 impl Instance {
-    pub fn start(_busy: Arc<AtomicBool>, _ctx: eframe::egui::Context, _tx: Sender<Message>) -> Self {
+    pub fn start(
+        _busy: Arc<AtomicBool>,
+        _ctx: eframe::egui::Context,
+        _tx: Sender<Message>,
+    ) -> Self {
         Instance
     }
     pub fn pause_others(&self) {}
@@ -118,7 +122,11 @@ mod unix {
 
     impl Instance {
         /// `busy` is true while the window has songs or is playing; the window keeps it current.
-        pub fn start(busy: Arc<AtomicBool>, ctx: eframe::egui::Context, tx: Sender<Message>) -> Self {
+        pub fn start(
+            busy: Arc<AtomicBool>,
+            ctx: eframe::egui::Context,
+            tx: Sender<Message>,
+        ) -> Self {
             let dir = socket_dir();
             let _ = std::fs::create_dir_all(&dir);
             let path = dir.join(format!("{}.sock", crate::instance_token()));
@@ -203,7 +211,10 @@ mod unix {
                 _ => panic!("window did not receive the song"),
             }
             assert!(busy.load(Ordering::SeqCst));
-            assert!(!hand_over(&[song]), "a busy window must not take a second song");
+            assert!(
+                !hand_over(&[song]),
+                "a busy window must not take a second song"
+            );
 
             drop(instance);
             let _ = std::fs::remove_dir_all(&dir);

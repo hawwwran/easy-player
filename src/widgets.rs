@@ -44,24 +44,45 @@ fn paint_glyph(painter: &egui::Painter, glyph: Glyph, center: Pos2, size: f32, c
             }
         }
         Glyph::Prev | Glyph::Next => {
-            let dir = if matches!(glyph, Glyph::Next) { 1.0 } else { -1.0 };
+            let dir = if matches!(glyph, Glyph::Next) {
+                1.0
+            } else {
+                -1.0
+            };
             let tip = center.x + dir * h * 0.55;
             let base = center.x - dir * h * 0.75;
             painter.add(Shape::convex_polygon(
-                vec![pos2(base, center.y - h * 0.8), pos2(tip, center.y), pos2(base, center.y + h * 0.8)],
+                vec![
+                    pos2(base, center.y - h * 0.8),
+                    pos2(tip, center.y),
+                    pos2(base, center.y + h * 0.8),
+                ],
                 color,
                 Stroke::NONE,
             ));
-            let bar = Rect::from_center_size(pos2(tip + dir * h * 0.15, center.y), vec2(h * 0.3, h * 1.6));
+            let bar = Rect::from_center_size(
+                pos2(tip + dir * h * 0.15, center.y),
+                vec2(h * 0.3, h * 1.6),
+            );
             painter.rect_filled(bar, CornerRadius::same(1), color);
         }
     }
 }
 
 /// Round transport button. `primary` is the big filled play/pause button.
-pub fn transport_button(ui: &mut Ui, glyph: Glyph, diameter: f32, primary: bool, enabled: bool) -> Response {
+pub fn transport_button(
+    ui: &mut Ui,
+    glyph: Glyph,
+    diameter: f32,
+    primary: bool,
+    enabled: bool,
+) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
-    let response = if enabled { response } else { response.on_hover_cursor(egui::CursorIcon::NotAllowed) };
+    let response = if enabled {
+        response
+    } else {
+        response.on_hover_cursor(egui::CursorIcon::NotAllowed)
+    };
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let hovered = enabled && response.hovered();
@@ -73,23 +94,44 @@ pub fn transport_button(ui: &mut Ui, glyph: Glyph, diameter: f32, primary: bool,
             };
             (fill, ON_ACCENT)
         } else {
-            let fill = if hovered { ROW_HOVER } else { Color32::TRANSPARENT };
+            let fill = if hovered {
+                ROW_HOVER
+            } else {
+                Color32::TRANSPARENT
+            };
             (fill, if enabled { TEXT } else { TRACK })
         };
         painter.circle_filled(rect.center(), diameter / 2.0, fill);
         let glyph_size = diameter * if primary { 0.36 } else { 0.42 };
         // A play triangle looks off-centre unless nudged right a little.
-        let nudge = if matches!(glyph, Glyph::Play) { vec2(diameter * 0.03, 0.0) } else { Vec2::ZERO };
+        let nudge = if matches!(glyph, Glyph::Play) {
+            vec2(diameter * 0.03, 0.0)
+        } else {
+            Vec2::ZERO
+        };
         paint_glyph(painter, glyph, rect.center() + nudge, glyph_size, icon);
     }
-    if enabled { response.on_hover_cursor(egui::CursorIcon::PointingHand) } else { response }
+    if enabled {
+        response.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        response
+    }
 }
 
 /// A thin horizontal bar with a knob. Returns the fraction the person
 /// clicked or dragged to, if they did.
-pub fn slider_bar(ui: &mut Ui, fraction: f32, width: f32, enabled: bool) -> (Response, Option<f32>) {
+pub fn slider_bar(
+    ui: &mut Ui,
+    fraction: f32,
+    width: f32,
+    enabled: bool,
+) -> (Response, Option<f32>) {
     let height = 18.0;
-    let sense = if enabled { Sense::click_and_drag() } else { Sense::hover() };
+    let sense = if enabled {
+        Sense::click_and_drag()
+    } else {
+        Sense::hover()
+    };
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), sense);
     let line = Rect::from_center_size(rect.center(), vec2(rect.width() - 8.0, 4.0));
 
@@ -105,14 +147,25 @@ pub fn slider_bar(ui: &mut Ui, fraction: f32, width: f32, enabled: bool) -> (Res
         let painter = ui.painter();
         painter.rect_filled(line, CornerRadius::same(2), TRACK);
         if enabled {
-            let filled = Rect::from_min_max(line.min, pos2(line.left() + line.width() * shown, line.max.y));
+            let filled = Rect::from_min_max(
+                line.min,
+                pos2(line.left() + line.width() * shown, line.max.y),
+            );
             painter.rect_filled(filled, CornerRadius::same(2), ACCENT);
             let active = response.hovered() || response.dragged();
             let knob = if active { 7.0 } else { 5.0 };
-            painter.circle_filled(pos2(filled.right(), line.center().y), knob, if active { TEXT } else { ACCENT });
+            painter.circle_filled(
+                pos2(filled.right(), line.center().y),
+                knob,
+                if active { TEXT } else { ACCENT },
+            );
         }
     }
-    let response = if enabled { response.on_hover_cursor(egui::CursorIcon::PointingHand) } else { response };
+    let response = if enabled {
+        response.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        response
+    };
     (response, picked)
 }
 
@@ -125,7 +178,12 @@ pub fn cover(ui: &mut Ui, size: f32, seed: Option<u64>) {
     }
     let painter = ui.painter_at(rect);
     let fill = match seed {
-        Some(seed) => Color32::from(egui::ecolor::Hsva::new((seed % 360) as f32 / 360.0, 0.55, 0.55, 1.0)),
+        Some(seed) => Color32::from(egui::ecolor::Hsva::new(
+            (seed % 360) as f32 / 360.0,
+            0.55,
+            0.55,
+            1.0,
+        )),
         None => TRACK,
     };
     painter.rect_filled(rect, CornerRadius::same(12), fill);
@@ -141,8 +199,20 @@ pub fn cover(ui: &mut Ui, size: f32, seed: Option<u64>) {
     let s = size / 100.0;
     painter.circle_filled(pos2(c.x - 12.0 * s, c.y + 16.0 * s), 9.0 * s, note);
     painter.circle_filled(pos2(c.x + 16.0 * s, c.y + 10.0 * s), 9.0 * s, note);
-    painter.line_segment([pos2(c.x - 4.0 * s, c.y + 16.0 * s), pos2(c.x - 4.0 * s, c.y - 20.0 * s)], Stroke::new(4.0 * s, note));
-    painter.line_segment([pos2(c.x + 24.0 * s, c.y + 10.0 * s), pos2(c.x + 24.0 * s, c.y - 26.0 * s)], Stroke::new(4.0 * s, note));
+    painter.line_segment(
+        [
+            pos2(c.x - 4.0 * s, c.y + 16.0 * s),
+            pos2(c.x - 4.0 * s, c.y - 20.0 * s),
+        ],
+        Stroke::new(4.0 * s, note),
+    );
+    painter.line_segment(
+        [
+            pos2(c.x + 24.0 * s, c.y + 10.0 * s),
+            pos2(c.x + 24.0 * s, c.y - 26.0 * s),
+        ],
+        Stroke::new(4.0 * s, note),
+    );
     painter.add(Shape::convex_polygon(
         vec![
             pos2(c.x - 6.0 * s, c.y - 20.0 * s),
@@ -161,9 +231,16 @@ pub fn playing_bars(ui: &Ui, center: Pos2, animate: bool) {
     let painter = ui.painter();
     for k in 0..3 {
         let phase = time * 6.0 + k as f32 * 1.7;
-        let height = if animate { 4.0 + 7.0 * (0.5 + 0.5 * phase.sin()) } else { 5.0 + k as f32 * 2.0 };
+        let height = if animate {
+            4.0 + 7.0 * (0.5 + 0.5 * phase.sin())
+        } else {
+            5.0 + k as f32 * 2.0
+        };
         let x = center.x + (k as f32 - 1.0) * 4.5;
-        let rect = Rect::from_min_max(pos2(x - 1.5, center.y + 6.0 - height), pos2(x + 1.5, center.y + 6.0));
+        let rect = Rect::from_min_max(
+            pos2(x - 1.5, center.y + 6.0 - height),
+            pos2(x + 1.5, center.y + 6.0),
+        );
         painter.rect_filled(rect, CornerRadius::same(1), ACCENT);
     }
 }

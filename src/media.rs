@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
+use souvlaki::{
+    MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig,
+};
 
 use crate::instance::Message;
 
@@ -31,7 +33,11 @@ impl MediaKeys {
     pub fn start(tx: Sender<Message>, ctx: eframe::egui::Context) -> Option<Self> {
         // Each window registers its own name so several windows can coexist.
         let dbus_name = crate::peers::own_mpris_suffix();
-        let config = PlatformConfig { display_name: crate::APP_NAME, dbus_name: &dbus_name, hwnd: None };
+        let config = PlatformConfig {
+            display_name: crate::APP_NAME,
+            dbus_name: &dbus_name,
+            hwnd: None,
+        };
         let mut controls = match MediaControls::new(config) {
             Ok(controls) => controls,
             Err(err) => {
@@ -48,7 +54,10 @@ impl MediaKeys {
             eprintln!("easy-player: media keys unavailable: {err:?}");
             return None;
         }
-        Some(Self { controls, shown: None })
+        Some(Self {
+            controls,
+            shown: None,
+        })
     }
 
     /// Tells the desktop what is playing; only sends when something changed.
@@ -57,7 +66,9 @@ impl MediaKeys {
             return;
         }
         let previous = self.shown.replace(now.clone());
-        if previous.as_ref().map(|p| (&p.path, &p.title, &p.artist, &p.album, p.duration))
+        if previous
+            .as_ref()
+            .map(|p| (&p.path, &p.title, &p.artist, &p.album, p.duration))
             != Some((&now.path, &now.title, &now.artist, &now.album, now.duration))
         {
             let _ = self.controls.set_metadata(MediaMetadata {
@@ -104,17 +115,35 @@ mod tests {
     fn desktop_play_pause_reaches_the_player() {
         let (tx, rx) = channel();
         let keys = MediaKeys::start(tx, eframe::egui::Context::default()).expect("media controls");
-        let bus_name = format!("org.mpris.MediaPlayer2.{}", crate::peers::own_mpris_suffix());
+        let bus_name = format!(
+            "org.mpris.MediaPlayer2.{}",
+            crate::peers::own_mpris_suffix()
+        );
         std::thread::sleep(Duration::from_millis(500));
         for method in ["PlayPause", "Next"] {
             let status = std::process::Command::new("busctl")
-                .args(["--user", "call", &bus_name, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", method])
+                .args([
+                    "--user",
+                    "call",
+                    &bus_name,
+                    "/org/mpris/MediaPlayer2",
+                    "org.mpris.MediaPlayer2.Player",
+                    method,
+                ])
                 .status()
                 .expect("busctl");
             assert!(status.success(), "{method} call failed");
         }
-        let received: Vec<_> = (0..2).filter_map(|_| rx.recv_timeout(Duration::from_secs(2)).ok()).collect();
-        assert!(matches!(received.as_slice(), [Message::Media(MediaControlEvent::Toggle), Message::Media(MediaControlEvent::Next)]));
+        let received: Vec<_> = (0..2)
+            .filter_map(|_| rx.recv_timeout(Duration::from_secs(2)).ok())
+            .collect();
+        assert!(matches!(
+            received.as_slice(),
+            [
+                Message::Media(MediaControlEvent::Toggle),
+                Message::Media(MediaControlEvent::Next)
+            ]
+        ));
         drop(keys);
     }
 }

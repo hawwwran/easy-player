@@ -8,8 +8,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Key, Layout, Margin, RichText, Sense, Stroke,
-    StrokeKind, UiBuilder, pos2, vec2,
+    self, Align, Align2, Color32, CornerRadius, FontId, Key, Layout, Margin, RichText, Sense,
+    Stroke, StrokeKind, UiBuilder, pos2, vec2,
 };
 
 use crate::instance::{Instance, Message};
@@ -28,7 +28,11 @@ struct Track {
 
 impl Track {
     fn new(path: PathBuf) -> Self {
-        Self { path, info: None, error: None }
+        Self {
+            path,
+            info: None,
+            error: None,
+        }
     }
 
     fn title(&self) -> String {
@@ -40,7 +44,10 @@ impl Track {
 
     fn subtitle(&self) -> String {
         let info = self.info.as_ref();
-        match (info.and_then(|i| i.artist.as_deref()), info.and_then(|i| i.album.as_deref())) {
+        match (
+            info.and_then(|i| i.artist.as_deref()),
+            info.and_then(|i| i.album.as_deref()),
+        ) {
             (Some(artist), Some(album)) => format!("{artist} · {album}"),
             (Some(artist), None) => artist.to_owned(),
             (None, Some(album)) => album.to_owned(),
@@ -99,21 +106,34 @@ pub struct EasyPlayer {
 }
 
 impl EasyPlayer {
-    pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, screenshot: Option<PathBuf>) -> Self {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        files: Vec<PathBuf>,
+        screenshot: Option<PathBuf>,
+    ) -> Self {
         apply_style(&cc.egui_ctx);
         let live = screenshot.is_none();
         Self::create(&cc.egui_ctx, files, screenshot, live)
     }
 
     /// `live: false` runs without sound and without talking to other windows.
-    fn create(ctx: &egui::Context, files: Vec<PathBuf>, screenshot: Option<PathBuf>, live: bool) -> Self {
+    fn create(
+        ctx: &egui::Context,
+        files: Vec<PathBuf>,
+        screenshot: Option<PathBuf>,
+        live: bool,
+    ) -> Self {
         let ctx = ctx.clone();
         let settings = Settings::load();
         let (message_tx, messages) = channel();
         let busy = Arc::new(AtomicBool::new(!files.is_empty()));
         let instance = live.then(|| Instance::start(busy.clone(), ctx.clone(), message_tx.clone()));
-        let media_keys = live.then(|| MediaKeys::start(message_tx.clone(), ctx.clone())).flatten();
-        let peers = live.then(|| Peers::start(message_tx.clone(), ctx.clone())).flatten();
+        let media_keys = live
+            .then(|| MediaKeys::start(message_tx.clone(), ctx.clone()))
+            .flatten();
+        let peers = live
+            .then(|| Peers::start(message_tx.clone(), ctx.clone()))
+            .flatten();
 
         let mut player = Player::new(live, settings.volume);
         player.set_volume(settings.volume);
@@ -137,7 +157,11 @@ impl EasyPlayer {
             notice: None,
             scroll_to_current: false,
             install_state: None,
-            screenshot: screenshot.map(|path| Screenshot { path, frames: 0, requested: false }),
+            screenshot: screenshot.map(|path| Screenshot {
+                path,
+                frames: 0,
+                requested: false,
+            }),
         };
         if let Some(err) = app.player.output_error.clone() {
             app.notify(Notice::Error(err));
@@ -158,7 +182,9 @@ impl EasyPlayer {
         let expanded = library::expand(paths);
         if expanded.is_empty() {
             if !paths.is_empty() {
-                self.notify(Notice::Error("No playable audio files in what was dropped.".into()));
+                self.notify(Notice::Error(
+                    "No playable audio files in what was dropped.".into(),
+                ));
             }
             return;
         }
@@ -199,7 +225,9 @@ impl EasyPlayer {
             match self.player.load(&path) {
                 Ok(()) => {
                     self.tracks[index].error = None;
-                    if let (Some(duration), Some(info)) = (self.player.duration, self.tracks[index].info.as_mut()) {
+                    if let (Some(duration), Some(info)) =
+                        (self.player.duration, self.tracks[index].info.as_mut())
+                    {
                         info.duration.get_or_insert(duration);
                     }
                     self.current = Some(index);
@@ -242,7 +270,11 @@ impl EasyPlayer {
         }
         if let Some((forward, by)) = media::seek_step(&event) {
             let position = self.player.position();
-            self.seek_to(if forward { position + by } else { position.saturating_sub(by) });
+            self.seek_to(if forward {
+                position + by
+            } else {
+                position.saturating_sub(by)
+            });
             return;
         }
         match event {
@@ -273,7 +305,9 @@ impl EasyPlayer {
     }
 
     fn sync_media_keys(&mut self) {
-        let Some(keys) = &mut self.media_keys else { return };
+        let Some(keys) = &mut self.media_keys else {
+            return;
+        };
         let track = self.current.and_then(|i| self.tracks.get(i));
         let info = track.and_then(|t| t.info.as_ref());
         let now = NowPlaying {
@@ -309,7 +343,11 @@ impl EasyPlayer {
                 self.player.resume();
                 self.started_playing();
             }
-        } else if let Some(index) = self.current.or(self.selected).or((!self.tracks.is_empty()).then_some(0)) {
+        } else if let Some(index) = self
+            .current
+            .or(self.selected)
+            .or((!self.tracks.is_empty()).then_some(0))
+        {
             self.play_index(index);
         }
     }
@@ -334,7 +372,9 @@ impl EasyPlayer {
             return;
         }
         match self.current {
-            Some(0) if self.settings.repeat != Repeat::Off => self.play_index(self.tracks.len() - 1),
+            Some(0) if self.settings.repeat != Repeat::Off => {
+                self.play_index(self.tracks.len() - 1)
+            }
             Some(0) => self.seek_to(Duration::ZERO),
             Some(current) => self.play_index(current - 1),
             None if !self.tracks.is_empty() => self.play_index(0),
@@ -386,7 +426,9 @@ impl EasyPlayer {
 
     /// The song the folder button works from: the playing one, else the selected one.
     fn anchor(&self) -> Option<usize> {
-        self.current.or(self.selected).or((self.tracks.len() == 1).then_some(0))
+        self.current
+            .or(self.selected)
+            .or((self.tracks.len() == 1).then_some(0))
     }
 
     fn refresh_folder_scan(&mut self) {
@@ -394,7 +436,9 @@ impl EasyPlayer {
             self.folder_scan = None;
             return;
         };
-        let Some(folder) = self.tracks[anchor].path.parent().map(Path::to_path_buf) else { return };
+        let Some(folder) = self.tracks[anchor].path.parent().map(Path::to_path_buf) else {
+            return;
+        };
         let stale = self
             .folder_scan
             .as_ref()
@@ -402,29 +446,57 @@ impl EasyPlayer {
         if !stale {
             return;
         }
-        let files = if self.folder_scan.as_ref().is_some_and(|scan| scan.folder == folder) {
-            self.folder_scan.take().map(|scan| scan.files).unwrap_or_default()
+        let files = if self
+            .folder_scan
+            .as_ref()
+            .is_some_and(|scan| scan.folder == folder)
+        {
+            self.folder_scan
+                .take()
+                .map(|scan| scan.files)
+                .unwrap_or_default()
         } else {
             library::audio_files_in(&folder)
         };
         let known: HashSet<&Path> = self.tracks.iter().map(|t| t.path.as_path()).collect();
-        let missing = files.iter().filter(|f| !known.contains(f.as_path())).count();
-        self.folder_scan = Some(FolderScan { folder, files, missing, scanned_for: self.playlist_version });
+        let missing = files
+            .iter()
+            .filter(|f| !known.contains(f.as_path()))
+            .count();
+        self.folder_scan = Some(FolderScan {
+            folder,
+            files,
+            missing,
+            scanned_for: self.playlist_version,
+        });
     }
 
     /// Brings in the rest of the folder of track `anchor`, keeping the folder's
     /// order around that song so playback carries on with the next file.
     fn add_folder(&mut self, anchor: usize) {
         let anchor_path = self.tracks[anchor].path.clone();
-        let Some(folder) = anchor_path.parent() else { return };
+        let Some(folder) = anchor_path.parent() else {
+            return;
+        };
         let files = library::audio_files_in(folder);
         let known: HashSet<PathBuf> = self.tracks.iter().map(|t| t.path.clone()).collect();
         let split = files.iter().position(|f| *f == anchor_path).unwrap_or(0);
-        let before: Vec<PathBuf> = files[..split].iter().filter(|f| !known.contains(*f)).cloned().collect();
-        let after: Vec<PathBuf> = files[split..].iter().filter(|f| !known.contains(*f)).cloned().collect();
+        let before: Vec<PathBuf> = files[..split]
+            .iter()
+            .filter(|f| !known.contains(*f))
+            .cloned()
+            .collect();
+        let after: Vec<PathBuf> = files[split..]
+            .iter()
+            .filter(|f| !known.contains(*f))
+            .cloned()
+            .collect();
         let (n_before, n_after) = (before.len(), after.len());
 
-        let new_tracks = before.into_iter().chain(std::iter::once(PathBuf::new())).chain(after);
+        let new_tracks = before
+            .into_iter()
+            .chain(std::iter::once(PathBuf::new()))
+            .chain(after);
         let spliced: Vec<Track> = new_tracks
             .map(|path| {
                 if path.as_os_str().is_empty() {
@@ -447,8 +519,14 @@ impl EasyPlayer {
         self.playlist_version += 1;
         self.folder_scan = None;
         self.scroll_to_current = true;
-        let folder_name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        self.notify(Notice::Info(format!("Added {} songs from \u{201c}{folder_name}\u{201d}.", n_before + n_after)));
+        let folder_name = folder
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.notify(Notice::Info(format!(
+            "Added {} songs from \u{201c}{folder_name}\u{201d}.",
+            n_before + n_after
+        )));
     }
 
     fn pick_files(&self, ctx: &egui::Context) {
@@ -499,8 +577,13 @@ impl EasyPlayer {
     }
 
     fn handle_input(&mut self, ctx: &egui::Context) {
-        let dropped: Vec<PathBuf> =
-            ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
+        let dropped: Vec<PathBuf> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .filter_map(|f| f.path.clone())
+                .collect()
+        });
         if !dropped.is_empty() {
             self.open_files(&dropped, false);
         }
@@ -544,9 +627,16 @@ impl EasyPlayer {
     }
 
     fn now_playing(&mut self, ui: &mut egui::Ui) {
-        let track = self.current.or(self.selected).and_then(|i| self.tracks.get(i));
-        let title = track.map(Track::title).unwrap_or_else(|| "Nothing playing".into());
-        let subtitle = track.map(Track::subtitle).unwrap_or_else(|| "Drop songs below to start".into());
+        let track = self
+            .current
+            .or(self.selected)
+            .and_then(|i| self.tracks.get(i));
+        let title = track
+            .map(Track::title)
+            .unwrap_or_else(|| "Nothing playing".into());
+        let subtitle = track
+            .map(Track::subtitle)
+            .unwrap_or_else(|| "Drop songs below to start".into());
         let seed = track.map(|t| hash_path(t.path.parent().unwrap_or(&t.path)));
         let duration = track.and_then(Track::duration).or(self.player.duration);
         let loaded = self.player.is_loaded();
@@ -556,9 +646,20 @@ impl EasyPlayer {
             ui.add_space(6.0);
             ui.vertical(|ui| {
                 ui.add_space(8.0);
-                ui.add(egui::Label::new(RichText::new(title).size(19.0).strong().color(widgets::TEXT)).truncate());
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(title)
+                            .size(19.0)
+                            .strong()
+                            .color(widgets::TEXT),
+                    )
+                    .truncate(),
+                );
                 ui.add_space(2.0);
-                ui.add(egui::Label::new(RichText::new(subtitle).size(13.5).color(widgets::TEXT_DIM)).truncate());
+                ui.add(
+                    egui::Label::new(RichText::new(subtitle).size(13.5).color(widgets::TEXT_DIM))
+                        .truncate(),
+                );
             });
         });
         ui.add_space(10.0);
@@ -574,13 +675,25 @@ impl EasyPlayer {
                 (Some(f), Some(d)) => d.mul_f32(f),
                 _ => position,
             };
-            ui.allocate_ui_with_layout(vec2(time_width, 18.0), Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(widgets::format_time(shown_position)).size(12.0).color(widgets::TEXT_DIM));
-            });
+            ui.allocate_ui_with_layout(
+                vec2(time_width, 18.0),
+                Layout::right_to_left(Align::Center),
+                |ui| {
+                    ui.label(
+                        RichText::new(widgets::format_time(shown_position))
+                            .size(12.0)
+                            .color(widgets::TEXT_DIM),
+                    );
+                },
+            );
             let bar_width = ui.available_width() - time_width - ui.spacing().item_spacing.x;
             let can_seek = loaded && duration.is_some();
-            let (response, picked) =
-                widgets::slider_bar(ui, self.seek_preview.unwrap_or(fraction), bar_width, can_seek);
+            let (response, picked) = widgets::slider_bar(
+                ui,
+                self.seek_preview.unwrap_or(fraction),
+                bar_width,
+                can_seek,
+            );
             if let Some(picked) = picked {
                 self.seek_preview = Some(picked);
             }
@@ -589,7 +702,9 @@ impl EasyPlayer {
                     self.seek_to(d.mul_f32(f));
                 }
             }
-            let total = duration.map(widgets::format_time).unwrap_or_else(|| "--:--".into());
+            let total = duration
+                .map(widgets::format_time)
+                .unwrap_or_else(|| "--:--".into());
             ui.label(RichText::new(total).size(12.0).color(widgets::TEXT_DIM));
         });
         ui.add_space(8.0);
@@ -602,7 +717,10 @@ impl EasyPlayer {
         // Transport buttons centred; repeat on the left, volume on the right.
         let mut centre = ui.new_child(
             UiBuilder::new()
-                .max_rect(egui::Rect::from_center_size(row_rect.center(), vec2(170.0, row_height)))
+                .max_rect(egui::Rect::from_center_size(
+                    row_rect.center(),
+                    vec2(170.0, row_height),
+                ))
                 .layout(Layout::left_to_right(Align::Center)),
         );
         centre.spacing_mut().item_spacing.x = 12.0;
@@ -613,8 +731,14 @@ impl EasyPlayer {
         {
             self.previous();
         }
-        let glyph = if self.player.is_playing() { Glyph::Pause } else { Glyph::Play };
-        if widgets::transport_button(&mut centre, glyph, 56.0, true, has_tracks).clicked() && has_tracks {
+        let glyph = if self.player.is_playing() {
+            Glyph::Pause
+        } else {
+            Glyph::Play
+        };
+        if widgets::transport_button(&mut centre, glyph, 56.0, true, has_tracks).clicked()
+            && has_tracks
+        {
             self.toggle_play();
         }
         if widgets::transport_button(&mut centre, Glyph::Next, 40.0, false, has_tracks)
@@ -627,7 +751,10 @@ impl EasyPlayer {
 
         let mut left = ui.new_child(
             UiBuilder::new()
-                .max_rect(egui::Rect::from_min_size(row_rect.min, vec2(100.0, row_height)))
+                .max_rect(egui::Rect::from_min_size(
+                    row_rect.min,
+                    vec2(100.0, row_height),
+                ))
                 .layout(Layout::left_to_right(Align::Center)),
         );
         let repeat_on = self.settings.repeat != Repeat::Off;
@@ -638,7 +765,10 @@ impl EasyPlayer {
         };
         let repeat = left
             .add(chip(repeat_text, repeat_on))
-            .on_hover_text(format!("{} (click to change)", self.settings.repeat.label()));
+            .on_hover_text(format!(
+                "{} (click to change)",
+                self.settings.repeat.label()
+            ));
         if repeat.clicked() {
             self.settings.repeat = self.settings.repeat.next();
             self.settings.save();
@@ -646,10 +776,14 @@ impl EasyPlayer {
 
         let mut right = ui.new_child(
             UiBuilder::new()
-                .max_rect(egui::Rect::from_min_max(pos2(row_rect.right() - 100.0, row_rect.top()), row_rect.max))
+                .max_rect(egui::Rect::from_min_max(
+                    pos2(row_rect.right() - 100.0, row_rect.top()),
+                    row_rect.max,
+                ))
                 .layout(Layout::right_to_left(Align::Center)),
         );
-        let (volume_response, picked) = widgets::slider_bar(&mut right, self.player.volume(), 72.0, true);
+        let (volume_response, picked) =
+            widgets::slider_bar(&mut right, self.player.volume(), 72.0, true);
         if let Some(volume) = picked {
             self.player.set_volume(volume);
             self.settings.volume = volume;
@@ -664,37 +798,86 @@ impl EasyPlayer {
     fn folder_button(&mut self, ui: &mut egui::Ui) {
         self.refresh_folder_scan();
         let (enabled, label, hint) = match &self.folder_scan {
-            None => (false, "Add whole folder".to_owned(), "Play a song first, then bring in the rest of its folder.".to_owned()),
+            None => (
+                false,
+                "Add whole folder".to_owned(),
+                "Play a song first, then bring in the rest of its folder.".to_owned(),
+            ),
             Some(scan) => {
-                let folder = scan.folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let folder = scan
+                    .folder
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
                 if scan.missing == 0 {
-                    (false, "Whole folder is in the playlist".to_owned(), format!("Everything from \u{201c}{folder}\u{201d} is already here."))
+                    (
+                        false,
+                        "Whole folder is in the playlist".to_owned(),
+                        format!("Everything from \u{201c}{folder}\u{201d} is already here."),
+                    )
                 } else {
                     let songs = if scan.missing == 1 { "song" } else { "songs" };
                     (
                         true,
                         format!("Add whole folder  \u{00b7}  {} more {songs}", scan.missing),
-                        format!("Adds the other songs from \u{201c}{folder}\u{201d} around the playing one."),
+                        format!(
+                            "Adds the other songs from \u{201c}{folder}\u{201d} around the playing one."
+                        ),
                     )
                 }
             }
         };
         let width = ui.available_width();
-        let (rect, response) = ui.allocate_exact_size(vec2(width, 40.0), if enabled { Sense::click() } else { Sense::hover() });
+        let (rect, response) = ui.allocate_exact_size(
+            vec2(width, 40.0),
+            if enabled {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
+        );
         let hovered = enabled && response.hovered();
         let (fill, stroke, text) = match (enabled, hovered) {
             (true, true) => (widgets::ACCENT, Stroke::NONE, widgets::ON_ACCENT),
-            (true, false) => (widgets::CARD, Stroke::new(1.5, widgets::ACCENT), widgets::ACCENT),
-            (false, _) => (widgets::PANEL, Stroke::new(1.0, widgets::CARD), widgets::TEXT_DIM),
+            (true, false) => (
+                widgets::CARD,
+                Stroke::new(1.5, widgets::ACCENT),
+                widgets::ACCENT,
+            ),
+            (false, _) => (
+                widgets::PANEL,
+                Stroke::new(1.0, widgets::CARD),
+                widgets::TEXT_DIM,
+            ),
         };
         let painter = ui.painter();
-        painter.rect(rect, CornerRadius::same(10), fill, stroke, StrokeKind::Inside);
+        painter.rect(
+            rect,
+            CornerRadius::same(10),
+            fill,
+            stroke,
+            StrokeKind::Inside,
+        );
         let galley = painter.layout_no_wrap(label, FontId::proportional(14.5), text);
         let icon_w = 18.0;
         let total = icon_w + 8.0 + galley.size().x;
         let start = rect.center().x - total / 2.0;
-        paint_folder(painter, egui::Rect::from_center_size(pos2(start + icon_w / 2.0, rect.center().y), vec2(icon_w, 14.0)), text);
-        painter.galley(pos2(start + icon_w + 8.0, rect.center().y - galley.size().y / 2.0), galley, text);
+        paint_folder(
+            painter,
+            egui::Rect::from_center_size(
+                pos2(start + icon_w / 2.0, rect.center().y),
+                vec2(icon_w, 14.0),
+            ),
+            text,
+        );
+        painter.galley(
+            pos2(
+                start + icon_w + 8.0,
+                rect.center().y - galley.size().y / 2.0,
+            ),
+            galley,
+            text,
+        );
         let response = response.on_hover_text(hint);
         if enabled && response.clicked() {
             if let Some(anchor) = self.anchor() {
@@ -708,7 +891,12 @@ impl EasyPlayer {
 
     fn playlist_header(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Playlist").size(15.0).strong().color(widgets::TEXT));
+            ui.label(
+                RichText::new("Playlist")
+                    .size(15.0)
+                    .strong()
+                    .color(widgets::TEXT),
+            );
             if !self.tracks.is_empty() {
                 let known: Duration = self.tracks.iter().filter_map(Track::duration).sum();
                 let count = self.tracks.len();
@@ -721,10 +909,19 @@ impl EasyPlayer {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 self.menu(ui);
-                if !self.tracks.is_empty() && ui.add(small_button("Clear")).on_hover_text("Empty the playlist").clicked() {
+                if !self.tracks.is_empty()
+                    && ui
+                        .add(small_button("Clear"))
+                        .on_hover_text("Empty the playlist")
+                        .clicked()
+                {
                     self.clear();
                 }
-                if ui.add(small_button("Add files\u{2026}")).on_hover_text("Ctrl+O").clicked() {
+                if ui
+                    .add(small_button("Add files\u{2026}"))
+                    .on_hover_text("Ctrl+O")
+                    .clicked()
+                {
                     self.pick_files(ui.ctx());
                 }
             });
@@ -734,7 +931,8 @@ impl EasyPlayer {
     fn menu(&mut self, ui: &mut egui::Ui) {
         let response = ui.add(small_button("     ")).on_hover_text("More");
         for dx in [-5.0, 0.0, 5.0] {
-            ui.painter().circle_filled(response.rect.center() + vec2(dx, 0.0), 1.8, widgets::TEXT);
+            ui.painter()
+                .circle_filled(response.rect.center() + vec2(dx, 0.0), 1.8, widgets::TEXT);
         }
         egui::Popup::menu(&response).show(|ui| {
             ui.set_min_width(230.0);
@@ -776,102 +974,152 @@ impl EasyPlayer {
         self.scroll_to_current = false;
         let animate = self.player.is_playing();
 
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_height, self.tracks.len(), |ui, range| {
-            for index in range {
-                let track = &self.tracks[index];
-                let width = ui.available_width();
-                let (rect, response) = ui.allocate_exact_size(vec2(width, row_height), Sense::click());
-                if scroll_target == Some(index) {
-                    response.scroll_to_me(Some(Align::Center));
-                }
-                let is_current = self.current == Some(index);
-                let is_selected = self.selected == Some(index);
-                let painter = ui.painter_at(rect);
-                let bg = if is_selected {
-                    widgets::ROW_SELECTED
-                } else if response.hovered() {
-                    widgets::ROW_HOVER
-                } else {
-                    Color32::TRANSPARENT
-                };
-                painter.rect_filled(rect.shrink2(vec2(0.0, 1.0)), CornerRadius::same(8), bg);
-
-                let number_center = pos2(rect.left() + 20.0, rect.center().y);
-                if is_current {
-                    widgets::playing_bars(ui, number_center, animate);
-                } else {
-                    painter.text(number_center, Align2::CENTER_CENTER, format!("{}", index + 1), FontId::proportional(12.0), widgets::TEXT_DIM);
-                }
-
-                let title_color = if track.error.is_some() {
-                    widgets::ERROR
-                } else if is_current {
-                    widgets::ACCENT
-                } else {
-                    widgets::TEXT
-                };
-                let duration = track.duration().map(widgets::format_time).unwrap_or_default();
-                let right_reserved = if response.hovered() { 72.0 } else { 56.0 };
-                let text_left = rect.left() + 42.0;
-                let text_width = (rect.right() - right_reserved - text_left).max(20.0);
-                let title = ui.fonts_mut(|f| {
-                    f.layout_job(truncated_job(&track.title(), 14.0, title_color, text_width))
-                });
-                let subtitle_text = track.error.clone().unwrap_or_else(|| track.subtitle());
-                let subtitle = ui.fonts_mut(|f| {
-                    f.layout_job(truncated_job(&subtitle_text, 11.5, widgets::TEXT_DIM, text_width))
-                });
-                painter.galley(pos2(text_left, rect.top() + 5.0), title, title_color);
-                painter.galley(pos2(text_left, rect.top() + 24.0), subtitle, widgets::TEXT_DIM);
-
-                if response.hovered() {
-                    let close = egui::Rect::from_center_size(pos2(rect.right() - 18.0, rect.center().y), vec2(24.0, 24.0));
-                    let close_response = ui.interact(close, ui.id().with(("remove", index)), Sense::click());
-                    let color = if close_response.hovered() { widgets::TEXT } else { widgets::TEXT_DIM };
-                    if close_response.hovered() {
-                        painter.circle_filled(close.center(), 11.0, widgets::CARD);
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show_rows(ui, row_height, self.tracks.len(), |ui, range| {
+                for index in range {
+                    let track = &self.tracks[index];
+                    let width = ui.available_width();
+                    let (rect, response) =
+                        ui.allocate_exact_size(vec2(width, row_height), Sense::click());
+                    if scroll_target == Some(index) {
+                        response.scroll_to_me(Some(Align::Center));
                     }
-                    let c = close.center();
-                    let k = 4.5;
-                    painter.line_segment([pos2(c.x - k, c.y - k), pos2(c.x + k, c.y + k)], Stroke::new(1.6, color));
-                    painter.line_segment([pos2(c.x - k, c.y + k), pos2(c.x + k, c.y - k)], Stroke::new(1.6, color));
-                    if close_response.on_hover_text("Remove from playlist").clicked() {
-                        remove = Some(index);
-                    }
-                    painter.text(pos2(rect.right() - 38.0, rect.center().y), Align2::RIGHT_CENTER, duration, FontId::proportional(12.0), widgets::TEXT_DIM);
-                } else {
-                    painter.text(pos2(rect.right() - 14.0, rect.center().y), Align2::RIGHT_CENTER, duration, FontId::proportional(12.0), widgets::TEXT_DIM);
-                }
+                    let is_current = self.current == Some(index);
+                    let is_selected = self.selected == Some(index);
+                    let painter = ui.painter_at(rect);
+                    let bg = if is_selected {
+                        widgets::ROW_SELECTED
+                    } else if response.hovered() {
+                        widgets::ROW_HOVER
+                    } else {
+                        Color32::TRANSPARENT
+                    };
+                    painter.rect_filled(rect.shrink2(vec2(0.0, 1.0)), CornerRadius::same(8), bg);
 
-                if response.double_clicked() {
-                    play = Some(index);
-                } else if response.clicked() {
-                    self.selected = Some(index);
-                }
-                let path = track.path.clone();
-                response.context_menu(|ui| {
-                    if ui.button("Play").clicked() {
-                        play = Some(index);
-                        ui.close();
+                    let number_center = pos2(rect.left() + 20.0, rect.center().y);
+                    if is_current {
+                        widgets::playing_bars(ui, number_center, animate);
+                    } else {
+                        painter.text(
+                            number_center,
+                            Align2::CENTER_CENTER,
+                            format!("{}", index + 1),
+                            FontId::proportional(12.0),
+                            widgets::TEXT_DIM,
+                        );
                     }
-                    if ui.button("Add whole folder of this song").clicked() {
-                        folder_of = Some(index);
-                        ui.close();
-                    }
-                    if ui.button("Show in folder").clicked() {
-                        if let Some(parent) = path.parent() {
-                            open_in_file_manager(parent);
+
+                    let title_color = if track.error.is_some() {
+                        widgets::ERROR
+                    } else if is_current {
+                        widgets::ACCENT
+                    } else {
+                        widgets::TEXT
+                    };
+                    let duration = track
+                        .duration()
+                        .map(widgets::format_time)
+                        .unwrap_or_default();
+                    let right_reserved = if response.hovered() { 72.0 } else { 56.0 };
+                    let text_left = rect.left() + 42.0;
+                    let text_width = (rect.right() - right_reserved - text_left).max(20.0);
+                    let title = ui.fonts_mut(|f| {
+                        f.layout_job(truncated_job(&track.title(), 14.0, title_color, text_width))
+                    });
+                    let subtitle_text = track.error.clone().unwrap_or_else(|| track.subtitle());
+                    let subtitle = ui.fonts_mut(|f| {
+                        f.layout_job(truncated_job(
+                            &subtitle_text,
+                            11.5,
+                            widgets::TEXT_DIM,
+                            text_width,
+                        ))
+                    });
+                    painter.galley(pos2(text_left, rect.top() + 5.0), title, title_color);
+                    painter.galley(
+                        pos2(text_left, rect.top() + 24.0),
+                        subtitle,
+                        widgets::TEXT_DIM,
+                    );
+
+                    if response.hovered() {
+                        let close = egui::Rect::from_center_size(
+                            pos2(rect.right() - 18.0, rect.center().y),
+                            vec2(24.0, 24.0),
+                        );
+                        let close_response =
+                            ui.interact(close, ui.id().with(("remove", index)), Sense::click());
+                        let color = if close_response.hovered() {
+                            widgets::TEXT
+                        } else {
+                            widgets::TEXT_DIM
+                        };
+                        if close_response.hovered() {
+                            painter.circle_filled(close.center(), 11.0, widgets::CARD);
                         }
-                        ui.close();
+                        let c = close.center();
+                        let k = 4.5;
+                        painter.line_segment(
+                            [pos2(c.x - k, c.y - k), pos2(c.x + k, c.y + k)],
+                            Stroke::new(1.6, color),
+                        );
+                        painter.line_segment(
+                            [pos2(c.x - k, c.y + k), pos2(c.x + k, c.y - k)],
+                            Stroke::new(1.6, color),
+                        );
+                        if close_response
+                            .on_hover_text("Remove from playlist")
+                            .clicked()
+                        {
+                            remove = Some(index);
+                        }
+                        painter.text(
+                            pos2(rect.right() - 38.0, rect.center().y),
+                            Align2::RIGHT_CENTER,
+                            duration,
+                            FontId::proportional(12.0),
+                            widgets::TEXT_DIM,
+                        );
+                    } else {
+                        painter.text(
+                            pos2(rect.right() - 14.0, rect.center().y),
+                            Align2::RIGHT_CENTER,
+                            duration,
+                            FontId::proportional(12.0),
+                            widgets::TEXT_DIM,
+                        );
                     }
-                    ui.separator();
-                    if ui.button("Remove from playlist").clicked() {
-                        remove = Some(index);
-                        ui.close();
+
+                    if response.double_clicked() {
+                        play = Some(index);
+                    } else if response.clicked() {
+                        self.selected = Some(index);
                     }
-                });
-            }
-        });
+                    let path = track.path.clone();
+                    response.context_menu(|ui| {
+                        if ui.button("Play").clicked() {
+                            play = Some(index);
+                            ui.close();
+                        }
+                        if ui.button("Add whole folder of this song").clicked() {
+                            folder_of = Some(index);
+                            ui.close();
+                        }
+                        if ui.button("Show in folder").clicked() {
+                            if let Some(parent) = path.parent() {
+                                open_in_file_manager(parent);
+                            }
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Remove from playlist").clicked() {
+                            remove = Some(index);
+                            ui.close();
+                        }
+                    });
+                }
+            });
 
         if let Some(index) = play {
             self.play_index(index);
@@ -889,12 +1137,26 @@ impl EasyPlayer {
         let response = ui.allocate_rect(rect, Sense::click());
         let painter = ui.painter();
         let hovered = response.hovered();
-        dashed_rounded_rect(painter, rect, if hovered { widgets::ACCENT } else { widgets::TRACK });
+        dashed_rounded_rect(
+            painter,
+            rect,
+            if hovered {
+                widgets::ACCENT
+            } else {
+                widgets::TRACK
+            },
+        );
 
         let c = rect.center();
         painter.circle_filled(pos2(c.x, c.y - 46.0), 30.0, widgets::CARD);
         paint_arrow_down(painter, pos2(c.x, c.y - 46.0), widgets::ACCENT);
-        painter.text(pos2(c.x, c.y + 4.0), Align2::CENTER_CENTER, "Drop songs or folders here", FontId::proportional(17.0), widgets::TEXT);
+        painter.text(
+            pos2(c.x, c.y + 4.0),
+            Align2::CENTER_CENTER,
+            "Drop songs or folders here",
+            FontId::proportional(17.0),
+            widgets::TEXT,
+        );
         painter.text(
             pos2(c.x, c.y + 30.0),
             Align2::CENTER_CENTER,
@@ -902,8 +1164,17 @@ impl EasyPlayer {
             FontId::proportional(13.0),
             widgets::TEXT_DIM,
         );
-        painter.text(pos2(c.x, c.y + 54.0), Align2::CENTER_CENTER, "Click to browse", FontId::proportional(12.5), widgets::ACCENT);
-        if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        painter.text(
+            pos2(c.x, c.y + 54.0),
+            Align2::CENTER_CENTER,
+            "Click to browse",
+            FontId::proportional(12.5),
+            widgets::ACCENT,
+        );
+        if response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
             self.pick_files(ui.ctx());
         }
     }
@@ -914,16 +1185,31 @@ impl EasyPlayer {
             return;
         }
         let screen = ctx.content_rect();
-        let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("drop")));
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::new("drop"),
+        ));
         painter.rect_filled(screen, CornerRadius::ZERO, Color32::from_black_alpha(190));
         let inner = screen.shrink(18.0);
         dashed_rounded_rect(&painter, inner, widgets::ACCENT);
-        paint_arrow_down(&painter, pos2(inner.center().x, inner.center().y - 30.0), widgets::ACCENT);
-        painter.text(inner.center() + vec2(0.0, 18.0), Align2::CENTER_CENTER, "Drop to add to the playlist", FontId::proportional(20.0), widgets::TEXT);
+        paint_arrow_down(
+            &painter,
+            pos2(inner.center().x, inner.center().y - 30.0),
+            widgets::ACCENT,
+        );
+        painter.text(
+            inner.center() + vec2(0.0, 18.0),
+            Align2::CENTER_CENTER,
+            "Drop to add to the playlist",
+            FontId::proportional(20.0),
+            widgets::TEXT,
+        );
     }
 
     fn notice_bar(&mut self, ctx: &egui::Context) {
-        let Some((notice, since)) = &self.notice else { return };
+        let Some((notice, since)) = &self.notice else {
+            return;
+        };
         let age = since.elapsed().as_secs_f32();
         if age > 4.0 {
             self.notice = None;
@@ -951,7 +1237,9 @@ impl EasyPlayer {
     }
 
     fn take_screenshot(&mut self, ctx: &egui::Context) {
-        let Some(shot) = &mut self.screenshot else { return };
+        let Some(shot) = &mut self.screenshot else {
+            return;
+        };
         let image = ctx.input(|i| {
             i.raw.events.iter().find_map(|e| match e {
                 egui::Event::Screenshot { image, .. } => Some(image.clone()),
@@ -990,7 +1278,16 @@ impl eframe::App for EasyPlayer {
         }
 
         egui::TopBottomPanel::top("now_playing")
-            .frame(egui::Frame::new().fill(widgets::PANEL).inner_margin(Margin { left: 18, right: 18, top: 18, bottom: 14 }))
+            .frame(
+                egui::Frame::new()
+                    .fill(widgets::PANEL)
+                    .inner_margin(Margin {
+                        left: 18,
+                        right: 18,
+                        top: 18,
+                        bottom: 14,
+                    }),
+            )
             .show_separator_line(false)
             .show(ctx, |ui| {
                 egui::Frame::new()
@@ -1003,7 +1300,12 @@ impl eframe::App for EasyPlayer {
             });
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(widgets::BG).inner_margin(Margin { left: 12, right: 12, top: 12, bottom: 8 }))
+            .frame(egui::Frame::new().fill(widgets::BG).inner_margin(Margin {
+                left: 12,
+                right: 12,
+                top: 12,
+                bottom: 8,
+            }))
             .show(ctx, |ui| {
                 ui.add_space(2.0);
                 ui.horizontal(|ui| {
@@ -1057,7 +1359,11 @@ fn apply_style(ctx: &egui::Context) {
         v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, widgets::TEXT);
         v.widgets.inactive.fg_stroke = Stroke::new(1.0, widgets::TEXT);
         v.widgets.hovered.fg_stroke = Stroke::new(1.0, widgets::TEXT);
-        for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active] {
+        for w in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+        ] {
             w.corner_radius = CornerRadius::same(8);
             w.bg_stroke = Stroke::NONE;
         }
@@ -1068,19 +1374,39 @@ fn apply_style(ctx: &egui::Context) {
 }
 
 fn small_button(text: &str) -> egui::Button<'static> {
-    egui::Button::new(RichText::new(text.to_owned()).size(12.5).color(widgets::TEXT)).fill(widgets::CARD).corner_radius(8)
+    egui::Button::new(
+        RichText::new(text.to_owned())
+            .size(12.5)
+            .color(widgets::TEXT),
+    )
+    .fill(widgets::CARD)
+    .corner_radius(8)
 }
 
 fn chip(text: &str, on: bool) -> egui::Button<'static> {
-    let color = if on { widgets::ACCENT } else { widgets::TEXT_DIM };
+    let color = if on {
+        widgets::ACCENT
+    } else {
+        widgets::TEXT_DIM
+    };
     egui::Button::new(RichText::new(text.to_owned()).size(12.0).color(color))
-        .fill(if on { Color32::from_rgba_unmultiplied(0xff, 0xae, 0x52, 28) } else { Color32::TRANSPARENT })
-        .stroke(Stroke::new(1.0, if on { widgets::ACCENT } else { widgets::TRACK }))
+        .fill(if on {
+            Color32::from_rgba_unmultiplied(0xff, 0xae, 0x52, 28)
+        } else {
+            Color32::TRANSPARENT
+        })
+        .stroke(Stroke::new(
+            1.0,
+            if on { widgets::ACCENT } else { widgets::TRACK },
+        ))
         .corner_radius(12)
 }
 
 fn truncated_job(text: &str, size: f32, color: Color32, width: f32) -> egui::text::LayoutJob {
-    let mut job = egui::text::LayoutJob::single_section(text.to_owned(), egui::TextFormat::simple(FontId::proportional(size), color));
+    let mut job = egui::text::LayoutJob::single_section(
+        text.to_owned(),
+        egui::TextFormat::simple(FontId::proportional(size), color),
+    );
     job.wrap = egui::text::TextWrapping::truncate_at_width(width);
     job
 }
@@ -1117,7 +1443,10 @@ fn paint_arrow_down(painter: &egui::Painter, c: egui::Pos2, color: Color32) {
     painter.line_segment([pos2(c.x, c.y - 13.0), pos2(c.x, c.y + 9.0)], stroke);
     painter.line_segment([pos2(c.x - 9.0, c.y), pos2(c.x, c.y + 10.0)], stroke);
     painter.line_segment([pos2(c.x + 9.0, c.y), pos2(c.x, c.y + 10.0)], stroke);
-    painter.line_segment([pos2(c.x - 14.0, c.y + 16.0), pos2(c.x + 14.0, c.y + 16.0)], stroke);
+    painter.line_segment(
+        [pos2(c.x - 14.0, c.y + 16.0), pos2(c.x + 14.0, c.y + 16.0)],
+        stroke,
+    );
 }
 
 fn paint_folder(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
@@ -1153,7 +1482,13 @@ fn paint_speaker(ui: &egui::Ui, volume: f32) {
         widgets::TEXT_DIM,
         Stroke::NONE,
     ));
-    let waves = if volume <= 0.001 { 0 } else if volume < 0.5 { 1 } else { 2 };
+    let waves = if volume <= 0.001 {
+        0
+    } else if volume < 0.5 {
+        1
+    } else {
+        2
+    };
     for k in 0..waves {
         let radius = 5.0 + k as f32 * 4.0;
         let points: Vec<_> = (0..=8)
@@ -1162,7 +1497,10 @@ fn paint_speaker(ui: &egui::Ui, volume: f32) {
                 pos2(c.x + 2.0 + radius * a.cos(), c.y + radius * a.sin())
             })
             .collect();
-        painter.add(egui::Shape::line(points, Stroke::new(1.4, widgets::TEXT_DIM)));
+        painter.add(egui::Shape::line(
+            points,
+            Stroke::new(1.4, widgets::TEXT_DIM),
+        ));
     }
 }
 
@@ -1186,7 +1524,10 @@ mod tests {
     }
 
     fn names(app: &EasyPlayer) -> Vec<String> {
-        app.tracks.iter().map(|t| library::file_stem(&t.path)).collect()
+        app.tracks
+            .iter()
+            .map(|t| library::file_stem(&t.path))
+            .collect()
     }
 
     #[test]
@@ -1194,7 +1535,12 @@ mod tests {
         let Some(album) = album() else { return };
         let single = album.parent().unwrap().join("single.wav");
         let ctx = egui::Context::default();
-        let mut app = EasyPlayer::create(&ctx, vec![single, album.join("05 Tone 440.flac")], None, false);
+        let mut app = EasyPlayer::create(
+            &ctx,
+            vec![single, album.join("05 Tone 440.flac")],
+            None,
+            false,
+        );
         app.play_index(1);
         assert_eq!(app.current, Some(1));
 
@@ -1230,7 +1576,9 @@ mod tests {
         let mut player = Player::new(true, 0.0);
         player.set_volume(0.0);
         assert!(player.output_error.is_none(), "{:?}", player.output_error);
-        player.load(&album.parent().unwrap().join("single.wav")).unwrap();
+        player
+            .load(&album.parent().unwrap().join("single.wav"))
+            .unwrap();
         assert!(player.is_playing());
         std::thread::sleep(Duration::from_millis(1200));
         let position = player.position();

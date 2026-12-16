@@ -34,7 +34,10 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { volume: 0.8, repeat: Repeat::All }
+        Self {
+            volume: 0.8,
+            repeat: Repeat::All,
+        }
     }
 }
 
@@ -81,6 +84,9 @@ impl Settings {
             Repeat::All => "all",
             Repeat::One => "one",
         };
-        let _ = std::fs::write(path, format!("volume={:.3}\nrepeat={repeat}\n", self.volume));
+        let _ = std::fs::write(
+            path,
+            format!("volume={:.3}\nrepeat={repeat}\n", self.volume),
+        );
     }
 }

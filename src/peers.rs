@@ -67,11 +67,16 @@ mod linux {
             let conn = match Connection::session() {
                 Ok(conn) => conn,
                 Err(err) => {
-                    eprintln!("easy-player: no session bus, media keys stay with GNOME's choice: {err}");
+                    eprintln!(
+                        "easy-player: no session bus, media keys stay with GNOME's choice: {err}"
+                    );
                     return None;
                 }
             };
-            let peers = Self { conn, own_name: format!("{MPRIS_PREFIX}{}", own_mpris_suffix()) };
+            let peers = Self {
+                conn,
+                own_name: format!("{MPRIS_PREFIX}{}", own_mpris_suffix()),
+            };
             let watcher = peers.clone();
             std::thread::spawn(move || {
                 if let Err(err) = watcher.watch(&tx, &ctx) {
@@ -83,12 +88,20 @@ mod linux {
 
         /// Other MPRIS players currently on the bus: (well-known name, unique owner).
         pub(super) fn others(&self) -> Vec<(String, String)> {
-            let Ok(dbus) = DBusProxy::new(&self.conn) else { return Vec::new() };
-            let Ok(names) = dbus.list_names() else { return Vec::new() };
+            let Ok(dbus) = DBusProxy::new(&self.conn) else {
+                return Vec::new();
+            };
+            let Ok(names) = dbus.list_names() else {
+                return Vec::new();
+            };
             names
                 .into_iter()
                 .map(|n| n.to_string())
-                .filter(|n| n.starts_with(MPRIS_PREFIX) && *n != self.own_name && !MIRRORS.contains(&n.as_str()))
+                .filter(|n| {
+                    n.starts_with(MPRIS_PREFIX)
+                        && *n != self.own_name
+                        && !MIRRORS.contains(&n.as_str())
+                })
                 .filter_map(|name| {
                     let bus_name = BusName::try_from(name.as_str()).ok()?;
                     let owner = dbus.get_name_owner(bus_name).ok()?;
@@ -106,20 +119,31 @@ mod linux {
                 .build();
             for message in MessageIterator::for_match_rule(rule, &self.conn, Some(64))? {
                 let message = message?;
-                let Some(sender) = message.header().sender().map(|s| s.to_string()) else { continue };
+                let Some(sender) = message.header().sender().map(|s| s.to_string()) else {
+                    continue;
+                };
                 let Ok((iface, changed, _)) =
-                    message.body().deserialize::<(String, HashMap<String, OwnedValue>, Vec<String>)>()
+                    message
+                        .body()
+                        .deserialize::<(String, HashMap<String, OwnedValue>, Vec<String>)>()
                 else {
                     continue;
                 };
                 let started = iface == PLAYER_IFACE
-                    && changed.get("PlaybackStatus").and_then(|v| v.downcast_ref::<&str>().ok()) == Some("Playing");
+                    && changed
+                        .get("PlaybackStatus")
+                        .and_then(|v| v.downcast_ref::<&str>().ok())
+                        == Some("Playing");
                 if !started {
                     continue;
                 }
                 // Signals carry the unique sender; map it back to a player name.
                 // Our own window and mirrors aren't in `others`, so they drop out here.
-                if let Some((name, _)) = self.others().into_iter().find(|(_, owner)| *owner == sender) {
+                if let Some((name, _)) = self
+                    .others()
+                    .into_iter()
+                    .find(|(_, owner)| *owner == sender)
+                {
                     if tx.send(Message::OtherPlayerStarted(name)).is_err() {
                         break;
                     }
@@ -145,7 +169,9 @@ mod linux {
         }
 
         fn call(&self, name: &str, method: &str) -> bool {
-            self.conn.call_method(Some(name), MPRIS_PATH, Some(PLAYER_IFACE), method, &()).is_ok()
+            self.conn
+                .call_method(Some(name), MPRIS_PATH, Some(PLAYER_IFACE), method, &())
+                .is_ok()
         }
 
         /// Pauses every other player that is playing. Calls `then` afterwards
@@ -207,14 +233,19 @@ mod tests {
         let suffix = format!("easy_player_test_peer{}", std::process::id());
         let fake_name = format!("org.mpris.MediaPlayer2.{suffix}");
         let (fake_tx, fake_rx) = channel();
-        let mut fake = MediaControls::new(PlatformConfig { display_name: "Fake", dbus_name: &suffix, hwnd: None })
-            .unwrap();
+        let mut fake = MediaControls::new(PlatformConfig {
+            display_name: "Fake",
+            dbus_name: &suffix,
+            hwnd: None,
+        })
+        .unwrap();
         fake.attach(move |event| {
             let _ = fake_tx.send(event);
         })
         .unwrap();
         std::thread::sleep(Duration::from_millis(500));
-        fake.set_playback(MediaPlayback::Playing { progress: None }).unwrap();
+        fake.set_playback(MediaPlayback::Playing { progress: None })
+            .unwrap();
 
         let started = loop {
             match rx.recv_timeout(Duration::from_secs(3)) {
@@ -226,18 +257,23 @@ mod tests {
         assert!(started, "did not notice the other player starting");
 
         assert!(peers.forward(&fake_name, &MediaControlEvent::Next));
-        assert!(matches!(fake_rx.recv_timeout(Duration::from_secs(2)), Ok(MediaControlEvent::Next)));
+        assert!(matches!(
+            fake_rx.recv_timeout(Duration::from_secs(2)),
+            Ok(MediaControlEvent::Next)
+        ));
 
-        let real_playing = peers
-            .others()
-            .iter()
-            .any(|(name, _)| *name != fake_name && peers.playback_status(name).as_deref() == Some("Playing"));
+        let real_playing = peers.others().iter().any(|(name, _)| {
+            *name != fake_name && peers.playback_status(name).as_deref() == Some("Playing")
+        });
         if !real_playing {
             let (done_tx, done_rx) = channel();
             peers.pause_others(move || {
                 let _ = done_tx.send(());
             });
-            assert!(matches!(fake_rx.recv_timeout(Duration::from_secs(3)), Ok(MediaControlEvent::Pause)));
+            assert!(matches!(
+                fake_rx.recv_timeout(Duration::from_secs(3)),
+                Ok(MediaControlEvent::Pause)
+            ));
             assert!(done_rx.recv_timeout(Duration::from_secs(3)).is_ok());
         }
         fake.detach().unwrap();

@@ -11,7 +11,11 @@ pub fn window_icon() -> IconData {
         Ok(icon) => {
             let icon = icon.into_rgba8();
             let (width, height) = icon.dimensions();
-            IconData { rgba: icon.into_raw(), width, height }
+            IconData {
+                rgba: icon.into_raw(),
+                width,
+                height,
+            }
         }
         Err(err) => {
             eprintln!("easy-player: window icon unreadable: {err}");

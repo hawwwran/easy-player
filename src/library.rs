@@ -57,7 +57,9 @@ fn percent_decode(text: &str) -> Option<String> {
 
 /// Audio files directly inside `dir`, in the order a person would number them.
 pub fn audio_files_in(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
     let mut files: Vec<PathBuf> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
@@ -91,8 +93,14 @@ pub fn expand(paths: &[PathBuf]) -> Vec<PathBuf> {
 
 fn sort_naturally(paths: &mut [PathBuf]) {
     paths.sort_by(|a, b| {
-        let a = a.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-        let b = b.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let a = a
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let b = b
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
         natural_cmp(&a, &b)
     });
 }
@@ -154,7 +162,9 @@ pub struct TrackInfo {
 
 pub fn read_info(path: &Path) -> TrackInfo {
     let mut info = TrackInfo::default();
-    let Ok(file) = File::open(path) else { return info };
+    let Ok(file) = File::open(path) else {
+        return info;
+    };
     let source = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(OsStr::to_str) {
@@ -170,7 +180,12 @@ pub fn read_info(path: &Path) -> TrackInfo {
     };
 
     // ID3 tags arrive through the probe, Vorbis/MP4 tags through the container.
-    if let Some(revision) = probed.metadata.get().as_ref().and_then(|m| m.current().cloned()) {
+    if let Some(revision) = probed
+        .metadata
+        .get()
+        .as_ref()
+        .and_then(|m| m.current().cloned())
+    {
         apply_tags(&mut info, &revision);
     }
     if let Some(revision) = probed.format.metadata().current() {
@@ -181,7 +196,8 @@ pub fn read_info(path: &Path) -> TrackInfo {
         let params = &track.codec_params;
         if let (Some(frames), Some(time_base)) = (params.n_frames, params.time_base) {
             let time = time_base.calc_time(frames);
-            info.duration = Some(Duration::from_secs(time.seconds) + Duration::from_secs_f64(time.frac));
+            info.duration =
+                Some(Duration::from_secs(time.seconds) + Duration::from_secs_f64(time.frac));
         } else if let (Some(frames), Some(rate)) = (params.n_frames, params.sample_rate) {
             info.duration = Some(Duration::from_secs_f64(frames as f64 / rate as f64));
         }
@@ -241,9 +257,24 @@ mod tests {
 
     #[test]
     fn natural_order() {
-        let mut names = vec!["10 b.mp3", "2 a.mp3", "1 c.mp3", "Track 02.mp3", "track 1.mp3"];
+        let mut names = vec![
+            "10 b.mp3",
+            "2 a.mp3",
+            "1 c.mp3",
+            "Track 02.mp3",
+            "track 1.mp3",
+        ];
         names.sort_by(|a, b| natural_cmp(&a.to_lowercase(), &b.to_lowercase()));
-        assert_eq!(names, ["1 c.mp3", "2 a.mp3", "10 b.mp3", "track 1.mp3", "Track 02.mp3"]);
+        assert_eq!(
+            names,
+            [
+                "1 c.mp3",
+                "2 a.mp3",
+                "10 b.mp3",
+                "track 1.mp3",
+                "Track 02.mp3"
+            ]
+        );
     }
 
     #[test]
@@ -265,7 +296,10 @@ mod tests {
         for file in &files {
             let info = read_info(file);
             assert_eq!(info.artist.as_deref(), Some("Test Signals"), "{file:?}");
-            assert!(info.title.as_deref().is_some_and(|t| t.starts_with("Tone")), "{file:?}");
+            assert!(
+                info.title.as_deref().is_some_and(|t| t.starts_with("Tone")),
+                "{file:?}"
+            );
             println!("{:?}: {:?}", file.file_name().unwrap(), info.duration);
         }
     }

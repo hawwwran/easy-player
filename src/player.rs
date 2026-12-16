@@ -30,7 +30,13 @@ impl Player {
         } else {
             (None, None)
         };
-        Self { stream, sink: None, volume, duration: None, output_error }
+        Self {
+            stream,
+            sink: None,
+            volume,
+            duration: None,
+            output_error,
+        }
     }
 
     pub fn load(&mut self, path: &Path) -> Result<(), String> {
@@ -44,7 +50,9 @@ impl Player {
         if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
             builder = builder.with_hint(ext);
         }
-        let decoder = builder.build().map_err(|err| format!("Can't play this file: {err}"))?;
+        let decoder = builder
+            .build()
+            .map_err(|err| format!("Can't play this file: {err}"))?;
         self.duration = decoder.total_duration();
         if let Some(stream) = &self.stream {
             let sink = Sink::connect_new(stream.mixer());
@@ -67,7 +75,9 @@ impl Player {
     }
 
     pub fn is_playing(&self) -> bool {
-        self.sink.as_ref().is_some_and(|s| !s.is_paused() && !s.empty())
+        self.sink
+            .as_ref()
+            .is_some_and(|s| !s.is_paused() && !s.empty())
     }
 
     /// The song ran to its end on its own.

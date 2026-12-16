@@ -45,8 +45,11 @@ pub fn install_state() -> InstallState {
     if !is_default_player() {
         return InstallState::NotInstalled;
     }
-    let installed = std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/bin/easy-player"));
-    let Some(installed) = installed else { return InstallState::Installed };
+    let installed = std::env::var_os("HOME")
+        .map(|h| std::path::PathBuf::from(h).join(".local/bin/easy-player"));
+    let Some(installed) = installed else {
+        return InstallState::Installed;
+    };
     let running = std::env::current_exe().ok();
     if running.as_deref() == Some(installed.as_path()) {
         return InstallState::Installed;
@@ -81,7 +84,9 @@ pub fn make_default_player() -> Result<String, String> {
     use std::path::PathBuf;
     use std::process::Command;
 
-    let home = std::env::var_os("HOME").map(PathBuf::from).ok_or("HOME is not set")?;
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or("HOME is not set")?;
     let data = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join(".local/share"));
@@ -91,9 +96,13 @@ pub fn make_default_player() -> Result<String, String> {
     let icons = data.join("icons/hicolor/scalable/apps");
     std::fs::create_dir_all(&apps).map_err(|err| err.to_string())?;
     std::fs::create_dir_all(&icons).map_err(|err| err.to_string())?;
-    std::fs::write(icons.join(format!("{APP_ID}.svg")), crate::icon::SVG).map_err(|err| err.to_string())?;
+    std::fs::write(icons.join(format!("{APP_ID}.svg")), crate::icon::SVG)
+        .map_err(|err| err.to_string())?;
 
-    let exec = exe.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"");
+    let exec = exe
+        .to_string_lossy()
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
     let entry = format!(
         "[Desktop Entry]\n\
          Type=Application\n\
@@ -129,7 +138,8 @@ pub fn make_default_player() -> Result<String, String> {
 /// after the build folder changes or goes away. Returns the installed path.
 #[cfg(target_os = "linux")]
 fn install_program(home: &std::path::Path) -> Result<std::path::PathBuf, String> {
-    let running = std::env::current_exe().map_err(|err| format!("Can't find the player program: {err}"))?;
+    let running =
+        std::env::current_exe().map_err(|err| format!("Can't find the player program: {err}"))?;
     let bin = home.join(".local/bin");
     let target = bin.join("easy-player");
     if running == target {
@@ -139,6 +149,7 @@ fn install_program(home: &std::path::Path) -> Result<std::path::PathBuf, String>
     // Copy then rename: replaces an installed copy even while it is running.
     let partial = bin.join(".easy-player.partial");
     std::fs::copy(&running, &partial).map_err(|err| format!("Couldn't copy the player: {err}"))?;
-    std::fs::rename(&partial, &target).map_err(|err| format!("Couldn't install the player: {err}"))?;
+    std::fs::rename(&partial, &target)
+        .map_err(|err| format!("Couldn't install the player: {err}"))?;
     Ok(target)
 }

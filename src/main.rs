@@ -30,7 +30,10 @@ pub fn in_flatpak() -> bool {
 pub fn instance_token() -> &'static str {
     static TOKEN: OnceLock<String> = OnceLock::new();
     TOKEN.get_or_init(|| {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.subsec_nanos())
+            .unwrap_or(0);
         format!("{}_{nanos:08x}", std::process::id())
     })
 }
@@ -41,7 +44,10 @@ struct Args {
 }
 
 fn parse_args() -> Args {
-    let mut args = Args { screenshot: None, files: Vec::new() };
+    let mut args = Args {
+        screenshot: None,
+        files: Vec::new(),
+    };
     let mut it = std::env::args_os().skip(1);
     while let Some(arg) = it.next() {
         if arg == "--screenshot" {
@@ -102,6 +108,12 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         APP_NAME,
         options,
-        Box::new(move |cc| Ok(Box::new(app::EasyPlayer::new(cc, args.files, args.screenshot)))),
+        Box::new(move |cc| {
+            Ok(Box::new(app::EasyPlayer::new(
+                cc,
+                args.files,
+                args.screenshot,
+            )))
+        }),
     )
 }
