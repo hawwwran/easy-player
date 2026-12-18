@@ -24,6 +24,9 @@ METAINFO="data/$APP_ID.metainfo.xml"
 
 HWNHUB_REPO="hawwwran/hwnhub"
 HWNHUB_URL="https://hawwwran.github.io/hwnhub"
+# The channel's clone borrows this checkout's objects when it is there, and downloads only
+# what it lacks; what the clone checks out still comes from GitHub.
+HWNHUB_LOCAL="$HOME/git/hwnhub"
 # The channel's signing key, by fingerprint; its public half is $HWNHUB_URL/pubkey.gpg.
 HWNHUB_KEY="022A7AF6D8ECA4A0CFA8B9077A0ABB595C41E61B"
 
@@ -239,7 +242,10 @@ build_into_channel() {
     hub="$PM_WORK_DIR/hwnhub"
     echo "::step Fetching the hwnhub channel"
     rm -rf "$hub"
-    git clone --quiet "https://github.com/$HWNHUB_REPO.git" "$hub"
+    # No delta search while the borrowed objects are copied: the channel is mostly compressed
+    # builds, and the search doubled the time and memory of the clone (17 s and 1.5 GB).
+    git -c pack.window=0 clone --quiet --reference-if-able "$HWNHUB_LOCAL" --dissociate \
+        "https://github.com/$HWNHUB_REPO.git" "$hub"
 
     echo "::step Building and signing the Flatpak"
     local built=0
